@@ -1,6 +1,6 @@
-# 🎬 光影社 · 电影推荐网站
+# 🎬 电影推荐网站实践 · 光影社
 
-> 基于 **Spring Boot + Thymeleaf** 的电影推荐网站，HTML + CSS + 原生 JavaScript + Java 实现的 Web 技术基础课程设计作品。
+> **电影推荐网站实践** —— 基于 **Spring Boot + Thymeleaf** 的电影推荐网站，HTML + CSS + 原生 JavaScript + Java 实现的 Web 技术基础课程设计作品。
 
 一个面向普通观众的电影找片网站：按类型浏览、看评分与简介、写影评、向管理员"求片"；同时提供管理员后台，用于电影维护、评论管理与用户意见处理。
 
