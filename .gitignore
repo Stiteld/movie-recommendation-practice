@@ -1,0 +1,21 @@
+# 构建产物
+target/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# 编译中间文件
+*.class
+
+# 开发辅助脚本与素材（非网站运行所需）
+tools/
+
+# 系统/临时文件
+Thumbs.db
+Desktop.ini
+*.log
+__pycache__/

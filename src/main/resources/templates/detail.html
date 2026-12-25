@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${movie.name} + ' · 光影社'">电影详情</title>
+  <link rel="stylesheet" th:href="@{/css/style.css(v=2)}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" th:href="@{/}">🎬 光影社<small>MOVIE PICKS</small></a>
+    <nav class="cat-nav">
+      <a th:href="@{/}">全部</a>
+      <a th:each="c : ${categories}" th:href="@{/(category=${c})}" th:text="${c}"
+         th:classappend="${movie.category == c} ? 'active'">分类</a>
+    </nav>
+    <div class="topbar-right">
+      <th:block th:if="${session.loginUser != null}">
+        <a class="admin-entry" th:href="@{/admin}">进入后台</a>
+        <a class="logout-link" th:href="@{/logout}">退出</a>
+      </th:block>
+      <a class="admin-entry" th:if="${session.loginUser == null}" th:href="@{/login}">管理员登录</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <a class="back-link" th:href="@{/}">← 返回首页</a>
+
+  <!-- 整体卡片：上排封面+信息左右排布，简介横贯整行放在封面下 -->
+  <div class="detail-card">
+    <div class="detail-layout">
+
+      <!-- 左列：封面 -->
+      <div class="detail-left">
+        <div class="detail-poster">
+          <img th:if="${movie.image != null and !movie.image.isEmpty()}"
+               th:src="@{'/' + ${movie.image}}" th:alt="${movie.name} + ' 海报'">
+          <div th:if="${movie.image == null or movie.image.isEmpty()}"
+               class="poster-placeholder" th:classappend="'cover-' + ${movie.cover}">
+            <span th:text="${movie.name}">电影名称</span>
+          </div>
+        </div>
+      </div>
+
+    <!-- 右列：名称 + 评分（评分在名称右侧，满分 10 分）+ 其他信息 + 互动 -->
+    <div class="detail-right">
+      <div class="title-row">
+        <h1 th:text="${movie.name}">电影名称</h1>
+        <div class="rating-badge">
+          <span class="star">★</span>
+          <span class="num" th:text="${movie.rating}">9.0</span>
+          <span class="max">/ 10</span>
+        </div>
+      </div>
+      <!-- 评分下方：观影跳转链接 -->
+      <a class="watch-btn" th:href="${movie.watchLink}" target="_blank" rel="noopener">▶ 立即观影</a>
+      <p class="en-name" th:if="${movie.englishName != null and !movie.englishName.isEmpty()}"
+         th:text="${movie.englishName}">English Name</p>
+      <ul class="meta-list">
+        <li><span class="k">导演</span><span class="v" th:text="${movie.director}">导演</span></li>
+        <li><span class="k">主演</span><span class="v" th:text="${movie.actors}">主演</span></li>
+        <li><span class="k">上映日期</span><span class="v" th:text="${movie.releaseDate}">上映日期</span></li>
+        <li><span class="k">类型</span><span class="v" th:text="${movie.category}">类型</span></li>
+      </ul>
+
+      <!-- 互动区：浏览量 / 想看 / 用户评分 -->
+      <div class="interact-row">
+        <span class="view-count" th:text="'👁 ' + ${movie.views} + ' 次浏览'">0 次浏览</span>
+        <form class="like-form" th:action="@{/movie/{id}/like(id=${movie.id})}" method="post">
+          <button type="submit" th:classappend="${liked} ? 'liked'"
+                  th:text="${liked} ? '❤ 已想看 · ' + ${movie.likes} : '🤍 想看 · ' + ${movie.likes}">想看</button>
+        </form>
+        <span class="user-score" th:if="${movie.userRatingAvg != null}">
+          用户评分 <b th:text="${movie.userRatingAvg}">8.0</b> / 10
+          （<span th:text="${movie.userRatingCount}">0</span> 人参与）
+        </span>
+        <span class="user-score" th:if="${movie.userRatingAvg == null}">还没有用户评分，来打第一分吧</span>
+      </div>
+
+      <!-- 星级打分：每个会话限评一次 -->
+      <div class="rate-block">
+        <p class="rate-title">✍ 你的评分（点击星星，1 ~ 10 分）</p>
+        <form th:if="${!rated}" th:action="@{/movie/{id}/rate(id=${movie.id})}" method="post">
+          <div class="stars">
+            <button type="submit" name="score" value="10" title="10 分">★</button>
+            <button type="submit" name="score" value="9" title="9 分">★</button>
+            <button type="submit" name="score" value="8" title="8 分">★</button>
+            <button type="submit" name="score" value="7" title="7 分">★</button>
+            <button type="submit" name="score" value="6" title="6 分">★</button>
+            <button type="submit" name="score" value="5" title="5 分">★</button>
+            <button type="submit" name="score" value="4" title="4 分">★</button>
+            <button type="submit" name="score" value="3" title="3 分">★</button>
+            <button type="submit" name="score" value="2" title="2 分">★</button>
+            <button type="submit" name="score" value="1" title="1 分">★</button>
+          </div>
+        </form>
+        <p class="rate-done" th:if="${rated}">✔ 你已评分，感谢参与！用户平均分见上方。</p>
+      </div>
+
+      <div class="detail-tags">
+        <a class="btn btn-ghost btn-sm" th:href="@{/(category=${movie.category})}"
+           th:text="'更多「' + ${movie.category} + '」电影 →'">同类电影</a>
+      </div>
+    </div>
+    </div>
+
+    <!-- 简介单独一块区域，横贯整行放在封面下 -->
+    <div class="desc-block">
+      <h3>📖 电影简介</h3>
+      <p th:text="${movie.description}">简介内容</p>
+    </div>
+  </div>
+
+  <!-- 评论区 -->
+  <section class="comments-section" id="comments">
+    <h2>💬 评论区<span th:text="'共 ' + ${comments.size()} + ' 条'">共 0 条</span></h2>
+
+    <form class="comment-form" th:action="@{/movie/{id}/comment(id=${movie.id})}" method="post">
+      <div class="row1">
+        <input type="text" name="nickname" maxlength="20" placeholder="你的昵称（可留空）"
+               th:value="${nickname}">
+        <div class="emoji-bar">
+          <button type="button" class="emoji-btn" data-emoji="😀">😀</button>
+          <button type="button" class="emoji-btn" data-emoji="😂">😂</button>
+          <button type="button" class="emoji-btn" data-emoji="🥹">🥹</button>
+          <button type="button" class="emoji-btn" data-emoji="😍">😍</button>
+          <button type="button" class="emoji-btn" data-emoji="😭">😭</button>
+          <button type="button" class="emoji-btn" data-emoji="😱">😱</button>
+          <button type="button" class="emoji-btn" data-emoji="🤔">🤔</button>
+          <button type="button" class="emoji-btn" data-emoji="👍">👍</button>
+          <button type="button" class="emoji-btn" data-emoji="👏">👏</button>
+          <button type="button" class="emoji-btn" data-emoji="❤️">❤️</button>
+          <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
+          <button type="button" class="emoji-btn" data-emoji="⭐">⭐</button>
+          <button type="button" class="emoji-btn" data-emoji="🎬">🎬</button>
+          <button type="button" class="emoji-btn" data-emoji="🍿">🍿</button>
+          <button type="button" class="emoji-btn" data-emoji="🎉">🎉</button>
+        </div>
+      </div>
+      <textarea id="comment-content" name="content" maxlength="500"
+                placeholder="写下你的观影感受，点击上方表情可以插入表情～"></textarea>
+      <p class="form-error" th:if="${commentError}" th:text="${commentError}">错误提示</p>
+      <div class="form-foot">
+        <span class="tip">友善交流，理性讨论 · 最多 500 字</span>
+        <button class="btn" type="submit">发布评论</button>
+      </div>
+    </form>
+
+    <div class="comment-list" th:if="${!comments.isEmpty()}">
+      <div class="comment-item" th:each="c : ${comments}">
+        <div class="avatar" th:text="${#strings.substring(c.nickname, 0, 1)}">影</div>
+        <div class="comment-main">
+          <div class="comment-head">
+            <span class="name" th:text="${c.nickname}">昵称</span>
+            <span class="time" th:text="${c.time}">时间</span>
+          </div>
+          <p class="comment-content" th:text="${c.content}">评论内容</p>
+          <form class="comment-like" method="post"
+                th:action="@{/movie/{id}/comment/{cid}/like(id=${movie.id},cid=${c.id})}">
+            <button type="submit" th:classappend="${likedComments.contains(c.id)} ? 'liked'"
+                    th:text="'👍 有用 · ' + ${c.likes}">👍 有用 · 0</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="empty-tip" th:if="${comments.isEmpty()}">还没有评论，来抢个沙发吧 🍿</div>
+  </section>
+
+  <!-- 同类推荐 -->
+  <section class="recommend-section" th:if="${!recommendations.isEmpty()}">
+    <h2>🎞️ 同类推荐</h2>
+    <div class="recommend-grid">
+      <a class="movie-card" th:each="m : ${recommendations}" th:href="@{/movie/{id}(id=${m.id})}">
+        <div class="poster-wrap">
+          <img th:if="${m.image != null and !m.image.isEmpty()}" th:src="@{'/' + ${m.image}}" th:alt="${m.name}">
+          <div th:if="${m.image == null or m.image.isEmpty()}"
+               class="poster-placeholder" th:classappend="'cover-' + ${m.cover}">
+            <span th:text="${m.name}">名称</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-title" th:text="${m.name}">名称</div>
+          <div class="card-meta">
+            <span class="chip" th:text="${m.category}">类型</span>
+            <span class="score">★ <span th:text="${m.rating}">9.0</span></span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">光影社 MOVIE PICKS · 电影推荐网站 · 本站数据仅作学习演示使用，海报与剧照版权归原权利人所有</div>
+</footer>
+
+<script th:src="@{/js/main.js(v=2)}"></script>
+</body>
+</html>

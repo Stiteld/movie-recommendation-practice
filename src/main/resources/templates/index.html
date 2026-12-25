@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>光影社 · 电影推荐</title>
+  <link rel="stylesheet" th:href="@{/css/style.css(v=2)}">
+</head>
+<body>
+
+<!-- 顶部导航栏：电影分类 + 右上角管理员登录 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" th:href="@{/}">🎬 光影社<small>MOVIE PICKS</small></a>
+    <nav class="cat-nav">
+      <a th:href="@{/}" th:classappend="${activeCategory == '全部'} ? 'active'">全部</a>
+      <a th:each="c : ${categories}" th:href="@{/(category=${c})}" th:text="${c}"
+         th:classappend="${activeCategory == c} ? 'active'">分类</a>
+    </nav>
+    <div class="topbar-right">
+      <th:block th:if="${session.loginUser != null}">
+        <span class="topbar-user" th:text="'你好，' + ${session.loginUser}">你好，admin</span>
+        <a class="admin-entry" th:href="@{/admin}">进入后台</a>
+        <a class="logout-link" th:href="@{/logout}">退出</a>
+      </th:block>
+      <a class="admin-entry" th:if="${session.loginUser == null}" th:href="@{/login}">管理员登录</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 轮播大图：评分最高的四部电影，真实剧照 + 文字浮层 -->
+  <section class="carousel" th:if="${!banners.isEmpty()}">
+    <div class="carousel-track">
+      <a class="carousel-slide" th:each="m, stat : ${banners}"
+         th:classappend="${stat.index == 0} ? 'active'"
+         th:href="@{/movie/{id}(id=${m.id})}">
+        <th:block th:if="${m.bannerOrImage != null and !m.bannerOrImage.isEmpty()}">
+          <img class="slide-bg" th:src="@{'/' + ${m.bannerOrImage}}" th:alt="${m.name}">
+          <div class="slide-shade"></div>
+        </th:block>
+        <div th:if="${m.bannerOrImage == null or m.bannerOrImage.isEmpty()}"
+             class="carousel-fallback" th:classappend="'cover-' + ${m.cover}">
+          <h2 th:text="${m.name}">电影名称</h2>
+        </div>
+        <div class="slide-info">
+          <div class="slide-chips">
+            <span class="slide-chip" th:text="${m.category}">类型</span>
+            <span class="slide-score">★ <span th:text="${m.rating}">9.0</span><small> / 10</small></span>
+          </div>
+          <h2 th:text="${m.name}">电影名称</h2>
+          <p class="slide-en" th:if="${m.englishName != null and !m.englishName.isEmpty()}"
+             th:text="${m.englishName}">English Name</p>
+          <p class="slide-desc" th:text="${#strings.abbreviate(m.description, 66)}">简介</p>
+          <span class="slide-btn">查看详情 →</span>
+        </div>
+      </a>
+    </div>
+    <button class="carousel-btn prev" type="button" aria-label="上一张">‹</button>
+    <button class="carousel-btn next" type="button" aria-label="下一张">›</button>
+    <div class="carousel-dots">
+      <button type="button" th:each="m, stat : ${banners}"
+              th:classappend="${stat.index == 0} ? 'active'"
+              th:aria-label="'第' + ${stat.count} + '张'"></button>
+    </div>
+  </section>
+
+  <!-- 高分榜 TOP5 -->
+  <section class="ranking">
+    <h2>🏆 高分榜 TOP5</h2>
+    <div class="ranking-row">
+      <a class="rank-item" th:each="m, stat : ${ranking}" th:href="@{/movie/{id}(id=${m.id})}">
+        <span class="rank-num" th:text="${stat.count}">1</span>
+        <span class="rank-poster">
+          <img th:if="${m.image != null and !m.image.isEmpty()}" th:src="@{'/' + ${m.image}}" th:alt="${m.name}">
+        </span>
+        <span class="rank-meta">
+          <span class="rank-name" th:text="${m.name}">名称</span><br>
+          <span class="rank-score" th:text="'★ ' + ${m.rating}">★ 9.0</span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 搜索 + 排序 + 电影罗列 -->
+  <div class="toolbar">
+    <h2 th:text="${activeCategory == '全部'} ? '全部电影' : ${activeCategory} + '电影'">全部电影</h2>
+    <span class="count" th:text="'共 ' + ${movies.size()} + ' 部'">共 0 部</span>
+    <span class="spacer"></span>
+    <form class="search-form" th:action="@{/}" method="get">
+      <input type="hidden" name="category" th:if="${activeCategory != '全部'}" th:value="${activeCategory}">
+      <input type="text" name="q" th:value="${keyword}" placeholder="搜索片名 / 导演 / 主演">
+      <select class="sort-select" name="sort">
+        <option value="default" th:selected="${sort == 'default'}">综合排序</option>
+        <option value="rating" th:selected="${sort == 'rating'}">评分最高</option>
+        <option value="date" th:selected="${sort == 'date'}">上映最新</option>
+        <option value="hot" th:selected="${sort == 'hot'}">人气最旺</option>
+      </select>
+      <button class="btn btn-sm" type="submit">搜索</button>
+    </form>
+  </div>
+
+  <div class="movie-grid" th:if="${!movies.isEmpty()}">
+    <a class="movie-card" th:each="m : ${movies}" th:href="@{/movie/{id}(id=${m.id})}">
+      <div class="poster-wrap">
+        <img th:if="${m.image != null and !m.image.isEmpty()}"
+             th:src="@{'/' + ${m.image}}" th:alt="${m.name} + ' 海报'">
+        <div th:if="${m.image == null or m.image.isEmpty()}"
+             class="poster-placeholder" th:classappend="'cover-' + ${m.cover}">
+          <span th:text="${m.name}">电影名称</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-title" th:text="${m.name}">电影名称</div>
+        <div class="card-meta">
+          <span class="chip" th:text="${m.category}">类型</span>
+          <span class="score">★ <span th:text="${m.rating}">9.0</span><small> / 10</small></span>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="empty-tip" th:if="${movies.isEmpty()}">没有找到匹配的电影，换个关键词试试，或在下方意见栏告诉管理员你想看的影片～</div>
+
+  <!-- 使用者意见栏 -->
+  <section class="suggest-section" id="suggest">
+    <h3>💡 意见栏 · 想看什么电影？</h3>
+    <p class="hint">在这里留言，建议管理员上架你想看的电影，管理员会在后台收到你的意见。</p>
+    <form class="suggest-form" th:action="@{/suggestion}" method="post">
+      <input type="text" name="nickname" maxlength="20" placeholder="你的昵称（可留空）">
+      <textarea name="content" maxlength="300" required placeholder="例如：强烈建议上架《肖申克的救赎》！"></textarea>
+      <button class="btn" type="submit">提交意见</button>
+    </form>
+    <p class="suggest-ok" th:if="${suggested}">✅ 意见已提交，感谢你的推荐！管理员会尽快查看。</p>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    光影社 MOVIE PICKS · 电影推荐网站 · 本站数据仅作学习演示使用，海报与剧照版权归原权利人所有<br>
+    HTML + CSS + Thymeleaf + Java (Spring Boot)
+  </div>
+</footer>
+
+<script th:src="@{/js/main.js(v=2)}"></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>后台管理 · 光影社</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" th:href="@{/}">🎬 光影社<small>ADMIN</small></a>
+    <nav class="cat-nav"><a class="active" th:href="@{/admin}">电影管理</a></nav>
+    <div class="topbar-right">
+      <span class="topbar-user" th:text="'管理员：' + ${session.loginUser}">管理员</span>
+      <a class="admin-entry" th:href="@{/}">查看前台</a>
+      <a class="logout-link" th:href="@{/logout}">退出登录</a>
+    </div>
+  </div>
+</header>
+
+<main class="container admin-main">
+
+  <!-- 概览统计 -->
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="num" th:text="${total}">0</div>
+      <div class="label">电影总数</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" th:text="${avgRating}">0</div>
+      <div class="label">平均评分</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" th:text="${totalViews}">0</div>
+      <div class="label">总浏览量</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" th:text="${totalLikes}">0</div>
+      <div class="label">总想看数</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" th:text="${totalComments}">0</div>
+      <div class="label">评论总数</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" th:text="${pendingCount}">0</div>
+      <div class="label">待处理意见</div>
+    </div>
+  </div>
+
+  <!-- 新增 / 编辑电影表单 -->
+  <section class="admin-panel">
+    <h2>
+      <span th:text="${editing} ? '✏️ 编辑电影' : '➕ 新增电影'">新增电影</span>
+      <span class="editing-tag" th:if="${editing}" th:text="'正在编辑编号 ' + ${movie.id}"></span>
+    </h2>
+    <form class="movie-form" method="post"
+          th:action="${editing} ? @{/admin/update} : @{/admin/add}">
+      <input type="hidden" name="id" th:if="${editing}" th:value="${movie.id}">
+      <div class="field">
+        <label>电影名称 <b>*</b></label>
+        <input type="text" name="name" required maxlength="60"
+               th:value="${movie != null} ? ${movie.name} : ''" placeholder="例如：肖申克的救赎">
+      </div>
+      <div class="field">
+        <label>外文名</label>
+        <input type="text" name="englishName" maxlength="80"
+               th:value="${movie != null} ? ${movie.englishName} : ''" placeholder="例如：The Shawshank Redemption">
+      </div>
+      <div class="field">
+        <label>电影类型 <b>*</b></label>
+        <select name="category" required>
+          <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"
+                  th:selected="${movie != null and movie.category == c}">类型</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>导演 <b>*</b></label>
+        <input type="text" name="director" required maxlength="60"
+               th:value="${movie != null} ? ${movie.director} : ''" placeholder="例如：弗兰克·德拉邦特">
+      </div>
+      <div class="field">
+        <label>主演</label>
+        <input type="text" name="actors" maxlength="120"
+               th:value="${movie != null} ? ${movie.actors} : ''" placeholder="用 / 分隔多位主演">
+      </div>
+      <div class="field">
+        <label>上映日期</label>
+        <input type="date" name="releaseDate"
+               th:value="${movie != null} ? ${movie.releaseDate} : ''">
+      </div>
+      <div class="field">
+        <label>评分（0 ~ 10，可一位小数）</label>
+        <input type="number" name="rating" min="0" max="10" step="0.1"
+               th:value="${movie != null} ? ${movie.rating} : '8.0'">
+      </div>
+      <div class="field">
+        <label>占位封面配色（无海报图时生效）</label>
+        <select name="cover">
+          <option value="purple" th:selected="${movie != null and movie.cover == 'purple'}">紫色 purple</option>
+          <option value="blue" th:selected="${movie != null and movie.cover == 'blue'}">蓝色 blue</option>
+          <option value="teal" th:selected="${movie != null and movie.cover == 'teal'}">青色 teal</option>
+          <option value="amber" th:selected="${movie != null and movie.cover == 'amber'}">琥珀 amber</option>
+          <option value="coral" th:selected="${movie != null and movie.cover == 'coral'}">珊瑚 coral</option>
+          <option value="green" th:selected="${movie != null and movie.cover == 'green'}">绿色 green</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>海报图地址（可留空）</label>
+        <input type="text" name="image" maxlength="200"
+               th:value="${movie != null} ? ${movie.image} : ''" placeholder="例如：images/poster-titanic.jpg">
+      </div>
+      <div class="field">
+        <label>轮播背景剧照地址（可留空，回退到海报）</label>
+        <input type="text" name="banner" maxlength="200"
+               th:value="${movie != null} ? ${movie.banner} : ''" placeholder="例如：images/backdrop-titanic.jpg">
+      </div>
+      <div class="field">
+        <label>观影跳转链接（可留空，默认按片名搜索）</label>
+        <input type="text" name="watchUrl" maxlength="300"
+               th:value="${movie != null} ? ${movie.watchUrl} : ''" placeholder="腾讯视频 / 爱奇艺等播放页地址">
+      </div>
+      <div class="field wide">
+        <label>电影简介</label>
+        <textarea name="description" maxlength="1000"
+                  th:text="${movie != null} ? ${movie.description} : ''"
+                  placeholder="一段吸引人的剧情简介"></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn" type="submit" th:text="${editing} ? '保存修改' : '新增电影'">新增电影</button>
+        <a class="btn btn-ghost" th:if="${editing}" th:href="@{/admin}">取消编辑</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- 电影列表：查 / 改 / 删 -->
+  <section class="admin-panel">
+    <h2>🎞️ 电影列表</h2>
+    <form class="search-bar" th:action="@{/admin}" method="get">
+      <input type="text" name="q" th:value="${keyword}" placeholder="按名称 / 外文名 / 导演 / 主演 / 类型搜索">
+      <button class="btn btn-sm" type="submit">搜索</button>
+      <a class="btn btn-ghost btn-sm" th:if="${!keyword.isEmpty()}" th:href="@{/admin}">清空</a>
+    </form>
+    <table class="movie-table">
+      <thead>
+      <tr>
+        <th>封面</th><th>编号</th><th>名称</th><th>类型</th><th>导演</th>
+        <th>评分</th><th>浏览</th><th>想看</th><th>上映日期</th><th>操作</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="m : ${movies}">
+        <td>
+          <div class="table-poster">
+            <img th:if="${m.image != null and !m.image.isEmpty()}" th:src="@{'/' + ${m.image}}" th:alt="${m.name}">
+            <div th:if="${m.image == null or m.image.isEmpty()}"
+                 class="poster-placeholder" th:classappend="'cover-' + ${m.cover}">
+              <span th:text="${m.name}">名</span>
+            </div>
+          </div>
+        </td>
+        <td th:text="${m.id}">1</td>
+        <td><a th:href="@{/movie/{id}(id=${m.id})}" th:text="${m.name}">名称</a></td>
+        <td><span class="chip" th:text="${m.category}">类型</span></td>
+        <td th:text="${m.director}">导演</td>
+        <td><span class="score" th:text="'★ ' + ${m.rating}">★ 9.0</span></td>
+        <td th:text="${m.views}">0</td>
+        <td th:text="${m.likes}">0</td>
+        <td th:text="${m.releaseDate}">日期</td>
+        <td>
+          <div class="table-actions">
+            <a class="btn btn-ghost btn-sm" th:href="@{/admin/edit/{id}(id=${m.id})}">编辑</a>
+            <form th:action="@{/admin/delete/{id}(id=${m.id})}" method="post"
+                  th:data-confirm="'确定删除《' + ${m.name} + '》吗？该电影的评论也会一并删除。'">
+              <button class="btn btn-danger btn-sm" type="submit">删除</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      <tr th:if="${movies.isEmpty()}">
+        <td colspan="10" style="text-align:center; color:var(--text-dim); padding:30px 0;">
+          没有匹配的电影
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 评论管理 -->
+  <section class="admin-panel" id="comment-panel">
+    <h2>💬 评论管理</h2>
+    <table class="movie-table">
+      <thead>
+      <tr><th>电影</th><th>昵称</th><th>内容</th><th>时间</th><th>点赞</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="c : ${commentRows}">
+        <td><a th:href="@{/movie/{id}(id=${c.movieId})}" th:text="${c.movieName}">电影</a></td>
+        <td th:text="${c.nickname}">昵称</td>
+        <td class="comment-cell" th:text="${c.content}">内容</td>
+        <td th:text="${c.time}">时间</td>
+        <td th:text="${c.likes}">0</td>
+        <td>
+          <form th:action="@{/admin/comment/delete/{id}(id=${c.id})}" method="post"
+                data-confirm="确定删除这条评论吗？">
+            <button class="btn btn-danger btn-sm" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      <tr th:if="${commentRows.isEmpty()}">
+        <td colspan="6" style="text-align:center; color:var(--text-dim); padding:30px 0;">暂时没有评论</td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<!-- 使用者意见小窗口 -->
+<aside class="suggest-window" id="suggest-window">
+  <header>
+    <span>
+      <span class="title">📮 使用者意见</span>
+      <span class="badge" th:if="${pendingCount > 0}" th:text="${pendingCount} + ' 待处理'">0 待处理</span>
+    </span>
+    <span class="toggle">收起 ▼</span>
+  </header>
+  <div class="body">
+    <div class="suggest-item" th:each="s : ${suggestions}" th:classappend="${s.handled} ? 'handled'">
+      <div class="head">
+        <span class="name" th:text="${s.nickname}">昵称</span>
+        <span class="time" th:text="${s.time}">时间</span>
+      </div>
+      <p class="content" th:text="${s.content}">建议内容</p>
+      <div class="ops">
+        <span class="handled-tag" th:if="${s.handled}">✔ 已处理</span>
+        <form th:if="${!s.handled}" th:action="@{/admin/suggestion/handle/{id}(id=${s.id})}" method="post">
+          <button class="btn btn-ghost btn-sm" type="submit">标记已处理</button>
+        </form>
+        <form th:action="@{/admin/suggestion/delete/{id}(id=${s.id})}" method="post"
+              data-confirm="确定删除这条意见吗？">
+          <button class="btn btn-danger btn-sm" type="submit">删除</button>
+        </form>
+      </div>
+    </div>
+    <p class="suggest-empty" th:if="${suggestions.isEmpty()}">暂时没有使用者意见</p>
+  </div>
+</aside>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

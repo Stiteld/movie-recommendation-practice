@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理员登录 · 光影社</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="login-page">
+
+<div class="login-card">
+  <h1>🎬 光影社</h1>
+  <p class="sub">管理员登录 · 电影后台管理</p>
+
+  <p class="form-error" th:if="${error}" th:text="${error}">错误提示</p>
+
+  <form th:action="@{/login}" method="post">
+    <label for="username">账号</label>
+    <input id="username" type="text" name="username" th:value="${username}"
+           placeholder="请输入管理员账号" autocomplete="username" required>
+    <label for="password">密码</label>
+    <input id="password" type="password" name="password"
+           placeholder="请输入密码" autocomplete="current-password" required>
+    <button class="btn" type="submit">登 录</button>
+  </form>
+
+  <p class="demo-tip">演示账号：admin &nbsp;/&nbsp; 密码：123456</p>
+  <a class="back" th:href="@{/}">← 返回网站首页</a>
+</div>
+
+</body>
+</html>
